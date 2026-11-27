@@ -413,3 +413,78 @@ def test_ordinary_unnumbered_heading_is_still_reported(paper, tmp_path):
     paper.heading("I. Method", style="Heading 1")
     paper.heading("Discussion", style="Heading 1")
     assert len(rules_of(paper.issues(tmp_path), "Heading numbering")) == 1
+
+
+# ---------------- found on an open-access journal paper (converted to Word) ----------------
+
+def _doc_with(*paras):
+    """paras: text or (text, size_pt). Returns a Document whose first paragraphs are title/authors."""
+    doc = Document()
+    for item in paras:
+        text, size = item if isinstance(item, tuple) else (item, None)
+        p = doc.add_paragraph(text)
+        if size:
+            for r in p.runs:
+                r.font.size = Pt(size)
+    return doc
+
+
+def _labels(doc, rules=SPRINGER):
+    return checker.classify(doc.paragraphs, rules)
+
+
+def test_abstract_written_under_its_own_heading_line_is_measured(tmp_path):
+    doc = _doc_with("Title", "Author", "Abstract", words(120), "Keywords alpha · beta", "1 Introduction", words(30))
+    sec = doc.sections[0]
+    sec.page_width, sec.page_height = Inches(8.27), Inches(11.69)
+    path = tmp_path / "a.docx"
+    doc.save(path)
+    rules = dict(SPRINGER, abstract_words=(150, 250))
+    found = rules_of(checker.check(str(path), rules), "Abstract length")
+    assert len(found) == 1 and "120 words" in found[0].detail
+
+
+def test_abstract_under_its_own_line_that_is_long_enough_passes(tmp_path):
+    doc = _doc_with("Title", "Author", "Abstract", words(100), words(100), "Keywords alpha", "1 Introduction", words(30))
+    path = tmp_path / "a.docx"
+    doc.save(path)
+    rules = dict(SPRINGER, abstract_words=(150, 250))
+    assert rules_of(checker.check(str(path), rules), "Abstract length") == []
+
+
+def test_abstract_words_do_not_run_on_into_the_introduction(tmp_path):
+    doc = _doc_with("Title", "Author", "Abstract", words(60), "Keywords alpha", "1 Introduction", words(500))
+    path = tmp_path / "a.docx"
+    doc.save(path)
+    rules = dict(SPRINGER, abstract_words=(150, 250))
+    found = rules_of(checker.check(str(path), rules), "Abstract length")
+    assert len(found) == 1 and "60 words" in found[0].detail
+
+
+def test_figure_caption_without_a_full_stop_is_still_a_caption():
+    doc = _doc_with("Title", "Author", "Abstract " + words(5), "Fig. 1 Sustainable AI as a field", words(10))
+    assert _labels(doc)[3] == "caption_fig"
+
+
+def test_sentence_that_starts_with_a_figure_mention_is_body_text():
+    doc = _doc_with("Title", "Author", "Abstract " + words(5), "Fig. 1 shows the overall design of the system.")
+    assert _labels(doc)[3] == "body"
+
+
+def test_figure_mentioned_and_captioned_without_full_stop_gives_no_missing_error(tmp_path):
+    doc = _doc_with("Title", "Author", "Abstract " + words(5), "As Fig. 1 shows, things work. " + words(10),
+                    "Fig. 1 Things working")
+    path = tmp_path / "a.docx"
+    doc.save(path)
+    assert rules_of(checker.check(str(path), SPRINGER), "Figure referenced but missing") == []
+
+
+def test_small_print_affiliation_line_starting_with_a_number_is_not_a_heading():
+    doc = _doc_with("Title", "Author", "Abstract " + words(5), "1 Introduction", words(20),
+                    ("1\tAlexander von Humboldt Professor for Applied Ethics", 8.5))
+    assert _labels(doc)[-2:] == ["body", "body"] or _labels(doc)[-1] == "body"
+
+
+def test_normal_size_numbered_heading_is_still_a_heading():
+    doc = _doc_with("Title", "Author", "Abstract " + words(5), ("1 Introduction", 12), words(20))
+    assert _labels(doc)[3] == "heading"

@@ -18,7 +18,7 @@ from rules import DEFAULT, RULESETS, get_ruleset, rules_notice, with_defaults
 
 ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
 HEADING_RE = re.compile(r"^([IVXLC]+)\.\s+[A-Z][A-Z0-9 ,&\-]+$")
-CAPTION_FIG_RE = re.compile(r"^Fig\.\s*(\d+)\.")
+CAPTION_FIG_RE = re.compile(r"^Fig\.\s*(\d+)(?:\.|\s+(?=[A-Z]))")
 CAPTION_TABLE_RE = re.compile(r"^TABLE\s+([IVXLC]+)\.", re.I)
 REF_LINE_RE = re.compile(r"^\[(\d+)\]\s+")
 REF_DOTTED_RE = re.compile(r"^(\d+)\.?\s+\S")
@@ -161,6 +161,12 @@ def heading_number(vis: str):
     return ("sub", None) if LABEL_LETTER_RE.match(vis) or m else None
 
 
+def is_small_print(p) -> bool:
+    """Every run is explicitly 9 pt or smaller: a footnote or affiliation, never a section heading."""
+    sizes = [r.font.size for r in p.runs if r.text.strip()]
+    return bool(sizes) and all(s is not None and s.pt <= 9 for s in sizes)
+
+
 def is_heading_text(vis: str, rules) -> bool:
     if rules["heading_style"] == "numeric":
         return is_numeric_heading(vis)
@@ -204,7 +210,7 @@ def classify(paragraphs, rules=None, numbers=None):
             label = "heading"
         elif ref_re.match(vis) and (in_refs or not dotted):
             label = "reference"
-        elif heading_level(p) is not None or (not in_refs and is_heading_text(vis, rules)):
+        elif heading_level(p) is not None or (not in_refs and not is_small_print(p) and is_heading_text(vis, rules)):
             in_refs = False
             label = "heading"
         elif in_refs:
@@ -283,6 +289,11 @@ def check(path: str, rules=None):
     else:
         text = re.sub(r"^abstract\s*[—\-:–]*\s*", "", paras[abs_idx[0]].text.strip(), flags=re.I)
         words = len(text.split())
+        if not words:   # "Abstract" on a line of its own: the text follows in the next paragraphs
+            for q, lab in zip(paras[abs_idx[0] + 1:], labels[abs_idx[0] + 1:]):
+                if lab in ("index", "heading"):
+                    break
+                words += len(q.text.split())
         lo, hi = rules["abstract_words"] or (0, float("inf"))  # None = not checked
         if words < lo or words > hi:
             add("ERROR", "Abstract length", f"paragraph {abs_idx[0] + 1}",
