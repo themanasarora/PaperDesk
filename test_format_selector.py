@@ -32,10 +32,17 @@ def test_missing_ruleset_defaults_to_ieee_conference(client):
     assert r.status_code == 200 and b"IEEE conference" in r.data
 
 
-def test_springer_selected_shows_name_and_unverified_notice(client):
+def test_springer_selected_shows_its_name_and_no_unverified_notice_while_fresh(client, monkeypatch):
+    monkeypatch.setitem(rules.RULESETS, "springer_lncs",
+                        {**rules.RULESETS["springer_lncs"], "last_verified": __import__("datetime").date.today().isoformat()})
     r = post(client, ruleset="springer_lncs")
     assert r.status_code == 200
-    assert b"Springer LNCS" in r.data and b"Unverified draft rules" in r.data
+    assert b"Springer LNCS" in r.data and b"Unverified draft rules" not in r.data
+
+
+def test_unverified_ieee_journal_shows_the_notice(client):
+    r = post(client, ruleset="ieee_journal")
+    assert r.status_code == 200 and b"Unverified draft rules" in r.data
 
 
 def test_unknown_ruleset_rejected_and_not_echoed(client):
@@ -51,7 +58,7 @@ def test_stale_notice_in_report(client, monkeypatch):
 
 
 def test_markdown_report_contains_notice():
-    r = get_ruleset("springer_lncs")
+    r = get_ruleset("ieee_journal")
     md = checker.to_markdown("x.docx", checker.check("samples/test_paper_clean.docx", r), r)
     assert "Unverified draft rules" in md
 

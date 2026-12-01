@@ -139,3 +139,35 @@ def test_wording_suggestions_never_get_auto_numbered_reference_entries(client, m
                     content_type="multipart/form-data")
     assert r.status_code == 200
     assert [text[:20] for _n, text in sent["body"]] == ["A normal body paragr"]
+
+
+def _strict_docx():
+    """A .docx whose package uses Word's 'Strict Open XML' relationship names, which python-docx cannot open."""
+    import zipfile
+    src = io.BytesIO(CLEAN)
+    out = io.BytesIO()
+    with zipfile.ZipFile(src) as zin, zipfile.ZipFile(out, "w") as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "_rels/.rels":
+                data = data.replace(b"http://schemas.openxmlformats.org/officeDocument/2006/relationships/",
+                                    b"http://purl.oclc.org/ooxml/officeDocument/relationships/")
+            zout.writestr(item, data)
+    return out.getvalue()
+
+
+def test_strict_open_xml_file_gets_a_message_that_says_how_to_fix_it(client):
+    r = client.post("/check", data={"ruleset": "ieee_conference", "paper": (io.BytesIO(_strict_docx()), "p.docx")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 400
+    assert b"Strict Open XML" in r.data and b"Word Document (*.docx)" in r.data
+
+
+def test_ordinary_unreadable_docx_still_gets_the_generic_message(client):
+    import zipfile
+    junk = io.BytesIO()
+    with zipfile.ZipFile(junk, "w") as z:
+        z.writestr("hello.txt", "not a document")
+    r = client.post("/check", data={"ruleset": "ieee_conference", "paper": (junk.getvalue() and io.BytesIO(junk.getvalue()), "p.docx")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 400 and b"Strict Open XML" not in r.data and b"Could not read this document" in r.data

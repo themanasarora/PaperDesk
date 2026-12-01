@@ -1,4 +1,4 @@
-"""Springer LNCS rule set. Partly checked on 2026-11-27, so `verified: False`.
+"""Springer LNCS rule set. Checked against the official Word template (splnproc2510) on 2026-12-01.
 
 Confirmed from Springer's proceedings author guidelines: Word templates use Times; only the
 first two heading levels are numbered ("1 Introduction", "2.1 ..."); table captions go above
@@ -7,22 +7,21 @@ captions go below; citations are numbered in square brackets. Body size 10 pt co
 older LNCS instructions and a conference LNCS Word template (medium confidence). The
 reference LIST is numbered "1. Author: Title ..." in the Word template, hence "dotted".
 
-NOT confirmed (the guidelines point to the templates for them), so they are `None`, which
-means "not checked": page size, margins, abstract word limit (sources conflict: at most 150
-words in older LNCS instructions, 150-250 in one conference template).
-Fill them in from the official Word template, or use the Custom option with the official
-template .docx, which reads page size, margins and fonts from the file.
+Read from the official Word template's own page setup (2026-12-01): A4 (8.27 x 11.69 in),
+margins top/bottom 52 mm (2.05 in), left/right 44 mm (1.73 in) = a 122 x 193 mm text block;
+Normal style Times New Roman 10 pt; abstract and captions 9 pt; "Abstract." and "Keywords:"
+run-in labels; Heading 1 12 pt; table captions "Table 1." above, figure captions "Fig. 1." below.
 
-To mark this rule set verified: fill the None values, set `verified` to True and
-`last_verified` to the date (YYYY-MM-DD).
+Deliberately NOT checked (`abstract_words` is None): the template's own abstract sample says
+"15-250 words", a typo of 150-250 that Springer's online guidance does not settle.
 """
 
 RULES = {
     "name": "Springer LNCS",
     "page_name": "A4",
-    "page_width_in": None,
-    "page_height_in": None,
-    "margins_in": None,
+    "page_width_in": 8.27,
+    "page_height_in": 11.69,
+    "margins_in": {"top": 2.05, "bottom": 2.05, "left": 1.73, "right": 1.73},
     "margin_tolerance_in": 0.05,
     "body_font": "Times New Roman",
     "body_size_pt": 10,
@@ -34,7 +33,7 @@ RULES = {
     "reference_style": "dotted",
     "flag_double_spaces": True,
     "require_figure_table_references": True,
-    "verified": False,
-    "source": "https://www.springer.com/de/authors-editors/conference-proceedings/conference-proceedings-guidelines",
-    "last_verified": None,
+    "verified": True,
+    "source": "https://link.springer.com/series/558/information-for-authors-and-editors",
+    "last_verified": "2026-12-01",
 }

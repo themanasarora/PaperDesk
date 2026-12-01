@@ -1,4 +1,5 @@
-"""IEEE conference rule set. Partly checked on 2026-11-27, so still `verified: False`.
+"""IEEE conference rule set. Page setup checked against the official Word template on 2026-12-01; still `verified: False`
+only because of the abstract range below.
 
 Confirmed from IEEE-hosted conference template instructions (ewh.ieee.org example paper;
 current Word templates at the `source` page): US Letter; margins top 0.75 in, bottom 1 in,
@@ -16,7 +17,7 @@ To mark this rule set verified: confirm the abstract range, set `verified` to Tr
 """
 
 RULES = {
-    "name": "IEEE conference",
+    "name": "IEEE conference (US Letter)",
     # Page setup, in inches (US Letter: 8.5 x 11)
     "page_width_in": 8.5,
     "page_height_in": 11.0,

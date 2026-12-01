@@ -7,6 +7,7 @@ check. Nothing is stored and manuscript text is never logged.
 import datetime
 import os
 import tempfile
+import zipfile
 
 from flask import Flask, render_template, request
 
@@ -60,6 +61,18 @@ def too_large(_e):
     return render(error="File is larger than 10 MB.", status=413)
 
 
+STRICT_MESSAGE = ("This file uses Word's \"Strict Open XML\" format, which this checker cannot read. "
+                  "In Word choose File > Save As > Word Document (*.docx) and upload the new file.")
+
+
+def is_strict_open_xml(path: str) -> bool:
+    try:
+        with zipfile.ZipFile(path) as z:
+            return b"purl.oclc.org/ooxml" in z.read("_rels/.rels")
+    except Exception:
+        return False
+
+
 @app.get("/")
 def index():
     return render()
@@ -109,6 +122,8 @@ def check_upload():
                 except Exception:
                     wording = []  # suggestions are optional; the check result still shows
         except Exception:
+            if is_strict_open_xml(tmp.name):
+                return render(error=STRICT_MESSAGE, status=400, ruleset=key)
             return render(error="Could not read this document. Try re-saving it as .docx from Word.",
                           status=400, ruleset=key)
     finally:

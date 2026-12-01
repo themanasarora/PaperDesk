@@ -488,3 +488,130 @@ def test_small_print_affiliation_line_starting_with_a_number_is_not_a_heading():
 def test_normal_size_numbered_heading_is_still_a_heading():
     doc = _doc_with("Title", "Author", "Abstract " + words(5), ("1 Introduction", 12), words(20))
     assert _labels(doc)[3] == "heading"
+
+
+# ---------------- found by running the official IEEE and Springer templates ----------------
+
+from docx.enum.style import WD_STYLE_TYPE
+from docx.enum.section import WD_SECTION
+
+
+def _custom_style(doc, name, size):
+    st = doc.styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
+    st.base_style = doc.styles["Normal"]
+    st.font.size = Pt(size)
+    return st
+
+
+def _body_issues(doc, tmp_path, rules=IEEE):
+    path = tmp_path / "p.docx"
+    doc.save(path)
+    return rules_of(checker.check(str(path), rules), "Body text style")
+
+
+def _plain_doc():
+    doc = Document()
+    doc.styles["Normal"].font.name, doc.styles["Normal"].font.size = "Times New Roman", Pt(10)
+    for t in ("Title", "Author", "Abstract— " + words(30), "Index Terms—a, b"):
+        doc.add_paragraph(t)
+    return doc
+
+
+@pytest.mark.parametrize("style_name,size", [("sponsors", 8), ("table head", 8), ("figure caption", 8), ("equation", 12)])
+def test_paragraphs_in_the_templates_own_special_styles_are_not_body_text(tmp_path, style_name, size):
+    doc = _plain_doc()
+    _custom_style(doc, style_name, size)
+    doc.add_paragraph("Funding agency text goes here " + words(12), style=style_name)
+    assert _body_issues(doc, tmp_path) == []
+
+
+def test_normal_style_paragraph_with_a_direct_size_is_still_flagged(tmp_path):
+    doc = _plain_doc()
+    p = doc.add_paragraph("Funding agency text goes here " + words(12))
+    p.runs[0].font.size = Pt(8)
+    assert len(_body_issues(doc, tmp_path)) == 1
+
+
+def test_body_text_style_paragraph_in_the_wrong_font_is_still_flagged(tmp_path):
+    doc = _plain_doc()
+    p = doc.add_paragraph("Some body text here " + words(12), style="Body Text")
+    p.runs[0].font.name = "Arial"
+    assert len(_body_issues(doc, tmp_path)) == 1
+
+
+@pytest.mark.parametrize("font", ["Symbol", "Cambria Math", "Wingdings"])
+def test_symbol_fonts_for_special_characters_are_allowed(tmp_path, font):
+    doc = _plain_doc()
+    p = doc.add_paragraph("The permeability is ")
+    p.add_run("m").font.name = font
+    p.add_run(" " + words(12))
+    assert _body_issues(doc, tmp_path) == []
+
+
+def _two_section_doc(first_top, second_top, first_paras, second_paras):
+    doc = _plain_doc()
+    doc.sections[0].top_margin = Inches(first_top)
+    for _ in range(first_paras):
+        doc.add_paragraph(words(5))
+    sec = doc.add_section(WD_SECTION.CONTINUOUS)
+    sec.top_margin = Inches(second_top)
+    for _ in range(second_paras):
+        doc.add_paragraph(words(5))
+    for s in doc.sections:
+        s.page_width, s.page_height = Inches(8.5), Inches(11)
+        s.bottom_margin = Inches(1.0)
+        s.left_margin = s.right_margin = Inches(0.625)
+    return doc
+
+
+def test_margins_come_from_the_section_holding_most_of_the_paper(tmp_path):
+    doc = _two_section_doc(first_top=0.375, second_top=0.75, first_paras=2, second_paras=40)
+    path = tmp_path / "p.docx"
+    doc.save(path)
+    assert rules_of(checker.check(str(path), IEEE), "Margin") == []
+
+
+def test_wrong_margin_in_the_main_section_is_still_reported(tmp_path):
+    doc = _two_section_doc(first_top=0.75, second_top=0.4, first_paras=2, second_paras=40)
+    path = tmp_path / "p.docx"
+    doc.save(path)
+    found = rules_of(checker.check(str(path), IEEE), "Margin")
+    assert len(found) == 1 and "Top margin is 0.40" in found[0].detail
+
+
+def test_single_section_margins_are_still_checked(tmp_path):
+    doc = _plain_doc()
+    for s in doc.sections:
+        s.page_width, s.page_height = Inches(8.5), Inches(11)
+        s.top_margin, s.bottom_margin = Inches(1.5), Inches(1.0)
+        s.left_margin = s.right_margin = Inches(0.625)
+    path = tmp_path / "p.docx"
+    doc.save(path)
+    assert len(rules_of(checker.check(str(path), IEEE), "Margin")) == 1
+
+
+# ---- rule sets read from the official templates ----
+
+def test_ieee_a4_rule_set_matches_the_official_a4_template():
+    from rules import get_ruleset as g
+    r = g("ieee_conference_a4")
+    assert (r["page_width_in"], r["page_height_in"]) == (8.27, 11.69)
+    assert r["margins_in"] == {"top": 0.75, "bottom": 1.0, "left": 0.62, "right": 0.62}
+    assert r["heading_style"] == "roman" and r["body_size_pt"] == 10
+
+
+def test_springer_lncs_rule_set_matches_the_official_template_page():
+    from rules import get_ruleset as g
+    r = g("springer_lncs")
+    assert (r["page_width_in"], r["page_height_in"]) == (8.27, 11.69)
+    assert r["margins_in"] == {"top": 2.05, "bottom": 2.05, "left": 1.73, "right": 1.73}
+
+
+def test_letter_paper_against_the_a4_rules_is_a_page_size_error(tmp_path):
+    from rules import get_ruleset as g
+    doc = _plain_doc()
+    for s in doc.sections:
+        s.page_width, s.page_height = Inches(8.5), Inches(11)
+    path = tmp_path / "p.docx"
+    doc.save(path)
+    assert len(rules_of(checker.check(str(path), g("ieee_conference_a4")), "Page size")) == 1

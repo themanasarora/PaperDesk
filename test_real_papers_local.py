@@ -37,3 +37,37 @@ def test_no_false_alarms_from_word_numbering_captions_or_small_text():
     for i in issues:
         if i.rule == "Body text style":
             assert "Introduction" not in i.where and "References" not in i.where and "TABLE" not in i.where
+
+
+# ---- the publishers' own blank Word templates, converted to plain .docx with LibreOffice ----
+# A correct template must come back clean. What may remain is only its placeholder content:
+# sample references nobody cites, sample tables nobody mentions, sample text with double spaces, and a short
+# sample abstract.
+
+TPL = "real_papers/tpl/conv/out/"
+PLACEHOLDER_ONLY = {"Reference never cited", "Double space", "Table not referenced", "Abstract length"}
+
+
+def _template_rules_found(name, ruleset):
+    path = TPL + name
+    if not os.path.exists(path):
+        pytest.skip("official template not on this machine")
+    return {i.rule for i in checker.check(path, get_ruleset(ruleset))}
+
+
+def test_official_ieee_letter_template_has_no_format_findings():
+    assert _template_rules_found("ieee_letter.docx", "ieee_conference") <= PLACEHOLDER_ONLY
+
+
+def test_official_ieee_a4_template_has_no_format_findings_except_flattened_margins():
+    # LibreOffice flattens the A4 file's per-section margins (the original body section is 0.75 in), so a
+    # top-margin finding is a conversion artefact here; dominant_section() is covered by synthetic tests.
+    assert _template_rules_found("ieee_a4.docx", "ieee_conference_a4") <= PLACEHOLDER_ONLY | {"Margin"}
+
+
+def test_official_ieee_a4_template_is_not_accepted_as_us_letter():
+    assert "Page size" in _template_rules_found("ieee_a4.docx", "ieee_conference")
+
+
+def test_official_springer_lncs_template_has_no_format_findings():
+    assert _template_rules_found("lncs.docx", "springer_lncs") <= {"Table not referenced"}

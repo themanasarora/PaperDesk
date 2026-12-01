@@ -57,9 +57,11 @@ def test_all_three_rulesets_registered():
     assert {"ieee_conference", "ieee_journal", "springer_lncs"} <= set(RULESETS)
 
 
-def test_new_rulesets_are_unverified():
+def test_only_rulesets_checked_against_an_official_template_are_verified():
     assert get_ruleset("ieee_journal")["verified"] is False
-    assert get_ruleset("springer_lncs")["verified"] is False
+    assert get_ruleset("ieee_conference")["verified"] is False   # abstract range still unconfirmed
+    lncs = get_ruleset("springer_lncs")
+    assert lncs["verified"] is True and lncs["last_verified"] == "2026-12-01"
 
 
 def test_springer_structure():

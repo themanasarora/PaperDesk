@@ -12,6 +12,7 @@ import sys
 from dataclasses import dataclass
 
 from docx import Document
+from docx.oxml.ns import qn
 
 from numbering import rendered_labels
 from rules import DEFAULT, RULESETS, get_ruleset, rules_notice, with_defaults
@@ -35,6 +36,8 @@ LABEL_ROMAN_RE = re.compile(r"^([IVXLC]+)\.(?:\s|$)")
 LABEL_ARABIC_RE = re.compile(r"^(\d+(?:\.\d+)*)\.?(?:\s|$)")
 LABEL_LETTER_RE = re.compile(r"^[A-Z]\.(?:\s|$)")
 LEADING_NUMBER_RE = re.compile(r"^(?:[IVXLC]+|\d+(?:\.\d+)*|[A-Z])[.)]?\s+")
+BODY_STYLES = {"normal", "body text", "text body", "p1a"}      # styles whose text is the paper body
+SYMBOL_FONTS = {"symbol", "cambria math", "wingdings", "wingdings 2", "wingdings 3", "webdings", "mt extra"}
 NEVER_NUMBERED = ("references", "acknowledg", "appendix")   # headings the templates leave unnumbered
 CAPTION_TABLE_ARABIC_RE = re.compile(r"^Table\s+(\d+)\.", re.I)
 TABLE_REF_ARABIC_RE = re.compile(r"\bTable\s+(\d+)\b", re.I)
@@ -230,6 +233,24 @@ def classify(paragraphs, rules=None, numbers=None):
     return labels
 
 
+def dominant_section(doc):
+    """The section that holds most of the paper's paragraphs (a template's title block often
+    sits in its own section with different margins); the first section when unsure."""
+    sections = doc.sections
+    if len(sections) == 1:
+        return sections[0]
+    counts = [0]
+    for el in doc.element.body:
+        if el.tag == qn("w:p"):
+            counts[-1] += 1
+            ppr = el.find(qn("w:pPr"))
+            if ppr is not None and ppr.find(qn("w:sectPr")) is not None:
+                counts.append(0)
+    if len(counts) != len(sections):
+        return sections[0]
+    return sections[counts.index(max(counts))]
+
+
 def effective_font(doc, p, run):
     name = run.font.name or p.style.font.name or doc.styles["Normal"].font.name
     size = run.font.size or p.style.font.size or doc.styles["Normal"].font.size
@@ -247,7 +268,7 @@ def check(path: str, rules=None):
     add = lambda *a: issues.append(Issue(*a))
 
     # ---- page setup ----
-    sec = doc.sections[0]
+    sec = dominant_section(doc)
     w, h = sec.page_width.inches, sec.page_height.inches
     if rules["page_width_in"] is not None and (
             abs(w - rules["page_width_in"]) > 0.02 or abs(h - rules["page_height_in"]) > 0.02):
@@ -267,12 +288,14 @@ def check(path: str, rules=None):
     for i, (p, lab) in enumerate(zip(paras, labels)):
         if lab != "body" or (rules["body_font"] is None and rules["body_size_pt"] is None):
             continue
+        if style_name(p).lower() not in BODY_STYLES:
+            continue   # the template's own caption, footnote, equation... styles set their own size
         bad = set()
         for run in p.runs:
             if not run.text.strip():
                 continue
             name, size = effective_font(doc, p, run)
-            if rules["body_font"] is not None and name != rules["body_font"]:
+            if rules["body_font"] is not None and name != rules["body_font"] and (name or "").lower() not in SYMBOL_FONTS:
                 bad.add(f"font {name}")
             if rules["body_size_pt"] is not None and size != rules["body_size_pt"]:
                 bad.add(f"size {size}")
