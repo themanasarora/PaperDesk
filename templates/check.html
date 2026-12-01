@@ -1,14 +1,6 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PaperDesk</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-<header class="top"><span class="brand">PaperDesk</span></header>
-<main class="wrap">
+{% extends "base.html" %}
+{% block title %}Check your paper - PaperDesk{% endblock %}
+{% block content %}
 {% set active = 'report' if report is not none else ('template' if (error and current == 'custom') or not error else 'upload') %}
 {% set order = ['template', 'upload', 'report'] %}
 <div class="layout">
@@ -78,12 +70,10 @@
 <p><small>Language only. Check each one yourself and follow your publisher's policy on disclosing AI assistance.</small></p>
 {% for s in report.suggestions %}<div class="sug"><small>Paragraph {{ s.paragraph }} &mdash; {{ s.reason }}</small><br>
  <b>Original:</b> {{ s.original }}<br><b>Suggestion:</b> {{ s.suggestion }}</div>{% endfor %}{% endif %}
-<p class="actions"><a class="button" href="/">Check another paper</a></p>
+<p class="actions"><a class="button" href="/check">Check another paper</a></p>
 <small>This tool checks formatting against a draft rule set; confirm requirements with your conference or journal.</small>
 {% endif %}
 </div>
 </div>
-</main>
-<script src="{{ url_for('static', filename='app.js') }}"></script>
-</body>
-</html>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='app.js') }}"></script>{% endblock %}

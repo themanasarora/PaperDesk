@@ -13,6 +13,7 @@ from flask import Flask, render_template, request
 
 import checker
 import numbering
+import rules_view
 import suggest
 import template_rules
 from rules import DEFAULT, RULESETS, get_ruleset, rules_notice
@@ -30,7 +31,7 @@ def render(report=None, error=None, status=200, ruleset=DEFAULT, rules=None):
                   "last_verified": datetime.date.today().isoformat()}
                  if ruleset == CUSTOM else get_ruleset(ruleset))
     return render_template(
-        "index.html", report=report, error=error, ai=suggest.available(), rules=rules["name"],
+        "check.html", report=report, error=error, ai=suggest.available(), rules=rules["name"],
         notice=rules_notice(rules), current=ruleset,
         rulesets=[(k, get_ruleset(k)["name"]) for k in RULESETS] + [(CUSTOM, CUSTOM_LABEL)]), status
 
@@ -74,7 +75,17 @@ def is_strict_open_xml(path: str) -> bool:
 
 
 @app.get("/")
-def index():
+def landing():
+    return render_template("landing.html", sets=rules_view.describe_all(RULESETS))
+
+
+@app.get("/rules")
+def rules_page():
+    return render_template("rules.html", sets=rules_view.describe_all(RULESETS), not_checked=rules_view.NOT_CHECKED)
+
+
+@app.get("/check")
+def check_form():
     return render()
 
 

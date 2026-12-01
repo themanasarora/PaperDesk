@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Rules we follow - PaperDesk{% endblock %}
+{% block content %}
+<h1>The rules we follow</h1>
+<p class="lead">Each rule set is read from the publisher's own Word template or instructions. A "Verified" label means we compared it with that template on the date shown. "Draft" means some values are not confirmed yet. We never say a rule is official unless we checked it.</p>
+{% for r in sets %}
+<section class="ruleset">
+  <h2>{{ r.name }} <span class="chip chip-{{ r.status }}">{{ "Verified" if r.status == "verified" else "Draft" }}</span></h2>
+  <p><small>{{ r.status_text }}. Source: <a href="{{ r.source }}">{{ r.source }}</a></small></p>
+  <ul>{% for c in r.checks %}<li>{{ c }}</li>{% endfor %}</ul>
+</section>
+{% endfor %}
+<section class="ruleset">
+  <h2>What we do not check yet</h2>
+  <ul>{% for item in not_checked %}<li>{{ item }}</li>{% endfor %}</ul>
+</section>
+<p class="actions"><a class="button primary" href="/check">Check my paper</a></p>
+{% endblock %}

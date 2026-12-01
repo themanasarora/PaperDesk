@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}PaperDesk: check your paper's formatting before you submit{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Check your paper's formatting before you submit it.</h1>
+  <p class="lead">Upload your Word paper. PaperDesk marks every formatting, numbering and citation problem in your text and tells you how to fix it in Word. It never writes or rewrites your paper.</p>
+  <p class="actions"><a class="button primary" href="/check">Check my paper</a> <a class="link" href="/rules">See the rules we follow</a></p>
+</section>
+<section>
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><b>Pick your template.</b> IEEE conference (US Letter or A4), Springer LNCS, IEEE journal, or the journal's own blank template.</li>
+    <li><b>Upload your .docx.</b> Up to 10 MB. Your file is deleted right after the check.</li>
+    <li><b>See your paper with the problems marked.</b> Each problem is highlighted in your text with a suggestion beside it. Download your own file with the same notes as Word comments.</li>
+  </ol>
+</section>
+<section>
+  <h2>The rules we follow</h2>
+  <p>Every rule comes from the publisher's own template and instructions, and we say when we last checked it. Nothing is claimed that we have not verified.</p>
+  <ul class="rulelist">
+  {% for r in sets %}<li><b>{{ r.name }}</b> <span class="chip chip-{{ r.status }}">{{ "Verified" if r.status == "verified" else "Draft" }}</span><br><small>{{ r.status_text }}</small></li>{% endfor %}
+  </ul>
+  <p><a href="/rules">See exactly what is checked, and what is not</a></p>
+</section>
+<section>
+  <h2>What it does not do</h2>
+  <ul>
+    <li>It does not write, rewrite or "improve" your paper. Your words stay yours.</li>
+    <li>It does not check your science, your references' accuracy, or whether a journal will accept you.</li>
+    <li>It does not replace reading your publisher's instructions.</li>
+  </ul>
+</section>
+<section>
+  <h2>Privacy</h2>
+  <p>Your file is deleted right after the check. Nothing is stored. There are no accounts, no cookies and no tracking.</p>
+  <p class="actions"><a class="button primary" href="/check">Check my paper</a></p>
+</section>
+{% endblock %}

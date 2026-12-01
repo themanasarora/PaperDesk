@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}PaperDesk{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">PaperDesk</a>
+  <nav class="nav" aria-label="Main"><a href="/">Home</a> <a href="/rules">Rules</a> <a class="nav-cta" href="/check">Check my paper</a></nav>
+</header>
+<main class="wrap{% block wrap_class %}{% endblock %}">
+{% block content %}{% endblock %}
+</main>
+<footer class="foot"><small>Your file is deleted right after the check. Nothing is stored. No cookies, no tracking.</small></footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

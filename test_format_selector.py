@@ -21,7 +21,7 @@ def post(client, **form):
 
 
 def test_form_lists_every_ruleset(client):
-    html = client.get("/").data.decode()
+    html = client.get("/check").data.decode()
     assert 'type="radio" name="ruleset"' in html
     for key in RULESETS:
         assert f'name="ruleset" value="{key}"' in html
@@ -90,7 +90,7 @@ def post_custom(client, template, **extra):
 
 
 def test_form_offers_custom_and_template_upload(client):
-    html = client.get("/").data.decode()
+    html = client.get("/check").data.decode()
     assert 'name="ruleset" value="custom"' in html and 'name="template"' in html
 
 
