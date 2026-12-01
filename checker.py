@@ -50,6 +50,7 @@ class Issue:
     where: str
     detail: str
     fix: str
+    para: int | None = None   # 0-based index into doc.paragraphs; None = page-level or whole document
 
 
 def roman_to_int(s: str) -> int:
@@ -265,7 +266,7 @@ def check(path: str, rules=None):
     labels = classify(paras, rules, numbers)
     vis = [visible_text(p, numbers, i) for i, p in enumerate(paras)]
     issues = []
-    add = lambda *a: issues.append(Issue(*a))
+    add = lambda *a, para=None: issues.append(Issue(*a, para=para))
 
     # ---- page setup ----
     sec = dominant_section(doc)
@@ -303,7 +304,7 @@ def check(path: str, rules=None):
             add("ERROR", "Body text style", f"paragraph {i + 1}: \"{snippet(p.text)}\"",
                 f"Found {', '.join(sorted(bad))}; expected {rules['body_font'] or 'any font'}"
                 f" {rules['body_size_pt'] or 'any size'} pt.",
-                "Apply the body text style to this paragraph.")
+                "Apply the body text style to this paragraph.", para=i)
 
     # ---- abstract ----
     abs_idx = [i for i, l in enumerate(labels) if l == "abstract"]
@@ -321,7 +322,7 @@ def check(path: str, rules=None):
         if words < lo or words > hi:
             add("ERROR", "Abstract length", f"paragraph {abs_idx[0] + 1}",
                 f"Abstract has {words} words; expected {lo}-{hi}.",
-                "Expand or shorten the abstract to fit the range.")
+                "Expand or shorten the abstract to fit the range.", para=abs_idx[0])
 
     # ---- index terms ----
     if rules["require_index_terms"] and "index" not in labels:
@@ -342,7 +343,7 @@ def check(path: str, rules=None):
                 if heading_level(paras[i]) in (1, 2):  # level 3+ may be run-in or lettered
                     add("ERROR", "Heading numbering", f"paragraph {i + 1}: \"{snippet(paras[i].text)}\"",
                         f"Heading \"{snippet(paras[i].text, 40)}\" has no number.",
-                        f"Number the headings with {want_name}.")
+                        f"Number the headings with {want_name}.", para=i)
             elif kind == want:
                 sequence.append((i, value))
             elif kind in ("roman", "arabic"):
@@ -350,17 +351,19 @@ def check(path: str, rules=None):
         if wrong:
             add("ERROR", "Heading numbering", f"paragraph {wrong[0] + 1}: \"{snippet(paras[wrong[0]].text)}\"",
                 f"Headings are numbered with {other_name}; this template uses {want_name}.",
-                f"Number the headings with {want_name}.")
+                f"Number the headings with {want_name}.", para=wrong[0])
         for expected, (i, value) in enumerate(sequence, 1):
             if value != expected:
                 add("ERROR", "Heading numbering", f"paragraph {i + 1}: \"{snippet(paras[i].text)}\"",
                     f"Heading numbered {show(value)} but section {expected} was expected.",
-                    "Renumber headings in order" + (" (I, II, III, ...)." if want == "roman" else " (1, 2, 3, ...)."))
+                    "Renumber headings in order" + (" (I, II, III, ...)." if want == "roman" else " (1, 2, 3, ...)."), para=i)
                 break  # one report; later numbers follow from this one
 
     # ---- citations vs references ----
     ref_nums = [int(reference_re(rules).match(vis[i]).group(1))
                 for i, lab in enumerate(labels) if lab == "reference"]
+    ref_para = {int(reference_re(rules).match(vis[i]).group(1)): i
+                for i, lab in enumerate(labels) if lab == "reference"}
     unnumbered_refs = "reference_text" in labels and not ref_nums
     cited = {}
     for i, (p, lab) in enumerate(zip(paras, labels)):
@@ -376,12 +379,12 @@ def check(path: str, rules=None):
         if n not in ref_nums:
             add("ERROR", "Citation without reference", f"paragraph {para_no}",
                 f"Citation [{n}] has no entry in the reference list.",
-                f"Add reference [{n}] or correct the citation number.")
+                f"Add reference [{n}] or correct the citation number.", para=para_no - 1)
     for n in ([] if unnumbered_refs else ref_nums):
         if n not in cited:
             add("WARN", "Reference never cited", f"reference [{n}]",
                 f"Reference [{n}] is not cited anywhere in the text.",
-                "Cite it where relevant or remove it.")
+                "Cite it where relevant or remove it.", para=ref_para.get(n))
     if ref_nums and ref_nums != list(range(1, len(ref_nums) + 1)):
         add("WARN", "Reference numbering", "reference list",
             "Reference numbers are not 1, 2, 3 ... in order.", "Renumber the references.")
@@ -389,10 +392,10 @@ def check(path: str, rules=None):
     # ---- figures and tables ----
     if rules["require_figure_table_references"]:
         cap_re, ref_re, parse_no, show_no = table_numbering(rules)
-        fig_caps = {int(CAPTION_FIG_RE.match(p.text.strip()).group(1))
-                    for p, l in zip(paras, labels) if l == "caption_fig"}
-        tab_caps = {table_caption_number(p.text.strip(), rules)
-                    for p, l in zip(paras, labels) if l == "caption_table"}
+        fig_caps = {int(CAPTION_FIG_RE.match(p.text.strip()).group(1)): i
+                    for i, (p, l) in enumerate(zip(paras, labels)) if l == "caption_fig"}
+        tab_caps = {table_caption_number(p.text.strip(), rules): i
+                    for i, (p, l) in enumerate(zip(paras, labels)) if l == "caption_table"}
         fig_refs, tab_refs = {}, {}
         for i, (p, lab) in enumerate(zip(paras, labels)):
             if lab in ("body", "abstract"):
@@ -404,25 +407,25 @@ def check(path: str, rules=None):
             if n not in fig_caps:
                 add("ERROR", "Figure referenced but missing", f"paragraph {para_no}",
                     f"Fig. {n} is mentioned but no caption 'Fig. {n}.' exists.",
-                    "Insert the figure with a caption or fix the number.")
-        for n in sorted(fig_caps - set(fig_refs)):
+                    "Insert the figure with a caption or fix the number.", para=para_no - 1)
+        for n in sorted(set(fig_caps) - set(fig_refs)):
             add("WARN", "Figure not referenced", f"Fig. {n}", f"Fig. {n} is never mentioned in the text.",
-                "Refer to it in the text.")
-        for n in sorted(tab_caps - set(tab_refs)):
+                "Refer to it in the text.", para=fig_caps[n])
+        for n in sorted(set(tab_caps) - set(tab_refs)):
             add("WARN", "Table not referenced", f"Table {show_no(n)}",
-                f"Table {show_no(n)} is never mentioned in the text.", "Refer to it in the text.")
+                f"Table {show_no(n)} is never mentioned in the text.", "Refer to it in the text.", para=tab_caps[n])
         for n, para_no in sorted(tab_refs.items()):
             if n not in tab_caps:
                 add("ERROR", "Table referenced but missing", f"paragraph {para_no}",
                     f"Table {show_no(n)} is mentioned but no caption exists.",
-                    "Insert the table or fix the number.")
+                    "Insert the table or fix the number.", para=para_no - 1)
 
     # ---- double spaces ----
     if rules["flag_double_spaces"]:
         for i, (p, lab) in enumerate(zip(paras, labels)):
             if lab in ("body", "abstract") and "  " in p.text:
                 add("WARN", "Double space", f"paragraph {i + 1}: \"{snippet(p.text)}\"",
-                    f"{p.text.count('  ')} double space(s) found.", "Replace double spaces with single spaces.")
+                    f"{p.text.count('  ')} double space(s) found.", "Replace double spaces with single spaces.", para=i)
 
     return issues
 
