@@ -16,7 +16,7 @@
 </section>
 <section>
   <h2>The rules we follow</h2>
-  <p>Every rule comes from the publisher's own template and instructions, and we say when we last checked it. Nothing is claimed that we have not verified.</p>
+  <p>Rules come from each publisher's own template and instructions. "Verified" means we compared them with the official template on the date shown. "Draft" means some values are still being confirmed.</p>
   <ul class="rulelist">
   {% for r in sets %}<li><b>{{ r.name }}</b> <span class="chip chip-{{ r.status }}">{{ "Verified" if r.status == "verified" else "Draft" }}</span><br><small>{{ r.status_text }}</small></li>{% endfor %}
   </ul>

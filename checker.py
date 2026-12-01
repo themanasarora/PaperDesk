@@ -51,6 +51,7 @@ class Issue:
     detail: str
     fix: str
     para: int | None = None   # 0-based index into doc.paragraphs; None = page-level or whole document
+    span: str | None = None   # exact words to highlight inside that paragraph; None = the whole paragraph
 
 
 def roman_to_int(s: str) -> int:
@@ -266,7 +267,7 @@ def check(path: str, rules=None):
     labels = classify(paras, rules, numbers)
     vis = [visible_text(p, numbers, i) for i, p in enumerate(paras)]
     issues = []
-    add = lambda *a, para=None: issues.append(Issue(*a, para=para))
+    add = lambda *a, para=None, span=None: issues.append(Issue(*a, para=para, span=span))
 
     # ---- page setup ----
     sec = dominant_section(doc)
@@ -379,7 +380,7 @@ def check(path: str, rules=None):
         if n not in ref_nums:
             add("ERROR", "Citation without reference", f"paragraph {para_no}",
                 f"Citation [{n}] has no entry in the reference list.",
-                f"Add reference [{n}] or correct the citation number.", para=para_no - 1)
+                f"Add reference [{n}] or correct the citation number.", para=para_no - 1, span=f"[{n}]")
     for n in ([] if unnumbered_refs else ref_nums):
         if n not in cited:
             add("WARN", "Reference never cited", f"reference [{n}]",
@@ -407,7 +408,7 @@ def check(path: str, rules=None):
             if n not in fig_caps:
                 add("ERROR", "Figure referenced but missing", f"paragraph {para_no}",
                     f"Fig. {n} is mentioned but no caption 'Fig. {n}.' exists.",
-                    "Insert the figure with a caption or fix the number.", para=para_no - 1)
+                    "Insert the figure with a caption or fix the number.", para=para_no - 1, span=f"Fig. {n}")
         for n in sorted(set(fig_caps) - set(fig_refs)):
             add("WARN", "Figure not referenced", f"Fig. {n}", f"Fig. {n} is never mentioned in the text.",
                 "Refer to it in the text.", para=fig_caps[n])
@@ -425,7 +426,7 @@ def check(path: str, rules=None):
         for i, (p, lab) in enumerate(zip(paras, labels)):
             if lab in ("body", "abstract") and "  " in p.text:
                 add("WARN", "Double space", f"paragraph {i + 1}: \"{snippet(p.text)}\"",
-                    f"{p.text.count('  ')} double space(s) found.", "Replace double spaces with single spaces.", para=i)
+                    f"{p.text.count('  ')} double space(s) found.", "Replace double spaces with single spaces.", para=i, span="  ")
 
     return issues
 

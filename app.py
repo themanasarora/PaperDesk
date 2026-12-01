@@ -4,6 +4,7 @@ Run:  python3 app.py     (then open http://127.0.0.1:5000)
 The uploaded file is read from a temporary file that is deleted right after the
 check. Nothing is stored and manuscript text is never logged.
 """
+import base64
 import datetime
 import os
 import tempfile
@@ -11,7 +12,9 @@ import zipfile
 
 from flask import Flask, render_template, request
 
+import annotate
 import checker
+import docview
 import numbering
 import rules_view
 import suggest
@@ -20,6 +23,8 @@ from rules import DEFAULT, RULESETS, get_ruleset, rules_notice
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB
+
+DOWNLOAD_LIMIT = 3 * 1024 * 1024   # the marked-up copy travels inside the page, so keep it small
 
 CUSTOM = "custom"
 CUSTOM_LABEL = "Custom (read rules from the journal's template)"
@@ -74,6 +79,27 @@ def is_strict_open_xml(path: str) -> bool:
         return False
 
 
+def build_view(path, rules, issues) -> dict:
+    """Rows for the annotated paper view and the marked-up download; nothing is kept on the server."""
+    from docx import Document
+    doc = Document(path)
+    labels = checker.classify(doc.paragraphs, rules, numbering.rendered_labels(doc))
+    view = {"rows": docview.build(doc, labels, issues), "page_issues": docview.page_level(issues),
+            "download": None, "download_note": None, "not_checked": rules_view.NOT_CHECKED}
+    try:
+        marked = annotate.build(path, issues)
+    except Exception:
+        marked = None
+    if marked is None:
+        view["download_note"] = "The marked-up copy could not be made for this file."
+    elif len(marked) > DOWNLOAD_LIMIT:
+        view["download_note"] = "The marked-up copy is too large to offer here; use the notes on this page."
+    else:
+        view["download"] = ("data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,"
+                            + base64.b64encode(marked).decode("ascii"))
+    return view
+
+
 @app.get("/")
 def landing():
     return render_template("landing.html", sets=rules_view.describe_all(RULESETS))
@@ -121,6 +147,7 @@ def check_upload():
         tmp.close()
         try:
             issues = checker.check(tmp.name, rules)
+            view = build_view(tmp.name, rules, issues)
             wording = []
             if request.form.get("wording") and suggest.available():
                 from docx import Document
@@ -147,6 +174,7 @@ def check_upload():
         "errors": [x for x in issues if x.severity == "ERROR"],
         "warns": [x for x in issues if x.severity == "WARN"],
         "suggestions": wording,
+        **view,
     }
     return render(report=report, ruleset=key, rules=rules)
 

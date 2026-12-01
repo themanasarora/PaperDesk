@@ -18,7 +18,7 @@ citation problems. Never writes or rewrites the author's content.
 - make_sample.py builds the clean and flawed test papers
 
 ## Known limits
-- Rules are from general knowledge of the IEEE template: verify before charging anyone.
+- Rules marked Verified were compared with the official Word template (see "What is verified"); Draft ones were not.
 - .docx only (no LaTeX, no PDF). Two-column layout, equations, text boxes and tracked
   changes are not checked.
 - Wording suggestions were not tested against the live API in this build.
@@ -31,11 +31,27 @@ Every rule file has `verified`, `source` (official URL) and `last_verified` (ISO
 reports show "Unverified draft rules"; after 180 days without re-verifying they show a stale-rules warning.
 Command line: `python3 checker.py paper.docx --ruleset springer_lncs`.
 
-### What is verified (checked 2026-11-27)
-- IEEE conference: page, margins, 10 pt Times, Roman headings/tables, "Fig." confirmed; abstract range is NOT in the template.
-- IEEE journal: abstract 150-250, "Index Terms", Roman headings/tables confirmed; page size, margins and font are NOT stated in the instructions, so they are unchecked (`None`).
-- Springer LNCS: numeric headings, Arabic table numbers, bracket citations confirmed; page size, margins and abstract limit are unchecked (`None`).
-A value of `None` means "not checked", never "guess". All three stay `verified: False` until the gaps are filled.
+### What is verified (checked 2026-12-01 against the official Word templates)
+- Springer LNCS: A4, margins 52 mm top/bottom and 44 mm sides, Times New Roman 10 pt, numeric headings, Arabic table numbers.
+  Verified. Abstract range is deliberately NOT checked (the template's own sample says "15-250 words", a typo).
+- IEEE conference, US Letter and A4: page, margins (A4 body 0.75/1.0/0.62/0.62 in; its title block uses a smaller top margin, so the
+  section holding most of the paper is read), 10 pt Times, Roman headings, "TABLE I", "Fig. 1". Still Draft only because the
+  150-250 word abstract range is a common convention, not in the template.
+- IEEE journal: Draft, no official Word template has been compared yet.
+A value of `None` means "not checked", never "guess".
+
+## Pages
+- `/` front page, `/rules` what is checked per template (generated from `rules/`, so it cannot claim more than the code knows),
+  `/check` the checker. The report shows the paper's text with problems highlighted in red and a green note beside each, plus a
+  download of the user's own .docx with the same notes as Word comments. The download is built in memory and sent inside the
+  page, so nothing is stored; it is skipped above 3 MB.
+- The paper view is a text view, not the Word page layout.
+
+## Deploy
+    pip install -r requirements.txt
+    gunicorn app:app --bind 0.0.0.0:8000 --workers 2 --timeout 60      # or use the Procfile on Render/Railway
+Set `ANTHROPIC_API_KEY` only if wording suggestions should be on. Files over 10 MB are refused by the app. Put a free
+host in front for HTTPS (Render and Railway both do this).
 
 ### Custom option
 Choose "Custom" and upload the journal's own blank template (.docx). `template_rules.rules_from_template()` reads its page

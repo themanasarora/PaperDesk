@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Check your paper - PaperDesk{% endblock %}
+{% block wrap_class %}{% if report is not none %} wide{% endif %}{% endblock %}
 {% block content %}
 {% set active = 'report' if report is not none else ('template' if (error and current == 'custom') or not error else 'upload') %}
 {% set order = ['template', 'upload', 'report'] %}
@@ -60,12 +61,20 @@
 <p class="template-line"><small>Template: {{ rules }}</small></p>
 {% if notice %}<div class="warn banner"><b>{{ notice }}</b></div>{% endif %}
 {% if not report.errors and not report.warns %}<p class="clean">No problems found against this rule set.</p>{% endif %}
-{% if report.errors or report.warns %}<div class="findings" tabindex="0" role="region" aria-label="Findings">
-{% for x in report.errors %}<div class="finding finding-error"><span class="tag tag-error">Error</span> <b>{{ x.rule }}</b>: {{ x.detail }}<br>
-  <small>Where: {{ x.where }}<br>Fix: {{ x.fix }}</small></div>{% endfor %}
-{% for x in report.warns %}<div class="finding finding-warn"><span class="tag tag-warn">Warning</span> <b>{{ x.rule }}</b>: {{ x.detail }}<br>
-  <small>Where: {{ x.where }}<br>Fix: {{ x.fix }}</small></div>{% endfor %}
-</div>{% endif %}
+{% if report.page_issues %}<section id="page-issues" class="findings" tabindex="0" role="region" aria-label="Page-level findings">
+<h2>About the whole page</h2>
+{% for x in report.page_issues %}<div class="finding finding-{{ 'error' if x.severity == 'ERROR' else 'warn' }}"><span class="tag tag-{{ 'error' if x.severity == 'ERROR' else 'warn' }}">{{ 'Error' if x.severity == 'ERROR' else 'Warning' }}</span> <b>{{ x.rule }}</b>: {{ x.detail }}<br>
+  <small>Fix: {{ x.fix }}</small></div>{% endfor %}
+</section>{% endif %}
+<p class="viewnote"><small>This is a text view of your paper, not your page layout. Two columns appear as one flow; equations, images and tables show as placeholders.</small></p>
+<div class="paper" role="region" aria-label="Your paper" tabindex="0">
+{% for row in report.rows %}<div class="row{% if row.issues %} has-issues{% endif %} row-{{ row.label }}"{% if row.index is not none %} id="p{{ row.index }}"{% endif %}>
+  <div class="text">{% for piece, hot in row.parts %}{% if hot %}<mark class="hl">{{ piece }}</mark>{% else %}{{ piece }}{% endif %}{% endfor %}</div>
+  <div class="notes">{% for x in row.issues %}<div class="note note-{{ 'error' if x.severity == 'ERROR' else 'warn' }}"><a href="#p{{ row.index }}"><b>{{ x.rule }}</b></a> {{ x.detail }}<br><span class="fix">Fix: {{ x.fix }}</span></div>{% endfor %}</div>
+</div>{% endfor %}
+</div>
+<p class="actions">{% if report.download %}<a id="download-marked" class="button primary" download="paper-with-notes.docx" href="{{ report.download }}">Download your file with these notes as Word comments</a>{% elif report.download_note %}<small>{{ report.download_note }}</small>{% endif %}</p>
+<section class="notchecked"><h2>What we did not check</h2><ul>{% for item in report.not_checked %}<li>{{ item }}</li>{% endfor %}</ul></section>
 {% if report.suggestions %}<h2>Optional wording suggestions</h2>
 <p><small>Language only. Check each one yourself and follow your publisher's policy on disclosing AI assistance.</small></p>
 {% for s in report.suggestions %}<div class="sug"><small>Paragraph {{ s.paragraph }} &mdash; {{ s.reason }}</small><br>

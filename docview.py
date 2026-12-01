@@ -1,4 +1,5 @@
 """Turn a document and its issues into display rows for the annotated paper view."""
+import re
 from dataclasses import dataclass, field
 
 from docx.oxml.ns import qn
@@ -11,6 +12,7 @@ class Row:
     label: str                # checker label ("body", "heading", ...); "table" for tables
     index: int | None         # 0-based index into doc.paragraphs (None for tables)
     issues: list = field(default_factory=list)
+    parts: list = field(default_factory=list)   # [(text, highlighted)] pieces that join back to `text`
 
 
 def _has_image(p_el) -> bool:
@@ -24,6 +26,18 @@ def _table_text(tbl_el) -> str:
     if not cols and rows:
         cols = len(rows[0].findall(qn("w:tc")))
     return f"Table: {len(rows)} rows x {cols} columns"
+
+
+def _parts(text: str, issues) -> list:
+    """Highlight only the named words when every issue names words found in the text; otherwise the whole text."""
+    if not issues:
+        return [(text, False)]
+    spans = [x.span for x in issues]
+    if any(not s or s not in text for s in spans):
+        return [(text, True)]
+    wanted = set(spans)
+    pieces = re.split("(" + "|".join(re.escape(s) for s in sorted(wanted, key=len, reverse=True)) + ")", text)
+    return [(piece, piece in wanted) for piece in pieces if piece]
 
 
 def build(doc, labels, issues) -> list:
@@ -44,9 +58,11 @@ def build(doc, labels, issues) -> list:
                 text = "[image]" if not text.strip() else text + " [image]"
             if not text.strip():
                 continue
-            rows.append(Row("para", text, labels[i] if i < len(labels) else "body", i, by_para.get(i, [])))
+            found = by_para.get(i, [])
+            rows.append(Row("para", text, labels[i] if i < len(labels) else "body", i, found, _parts(text, found)))
         elif el.tag == qn("w:tbl"):
-            rows.append(Row("table", _table_text(el), "table", None, []))
+            text = _table_text(el)
+            rows.append(Row("table", text, "table", None, [], [(text, False)]))
     return rows
 
 

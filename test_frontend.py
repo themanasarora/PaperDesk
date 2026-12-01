@@ -98,12 +98,11 @@ def test_error_keeps_template_and_message(client):
     assert b'name="ruleset" value="springer_lncs" checked' in r.data
 
 
-def test_findings_are_in_a_scroll_box(client):
+def test_page_level_findings_are_in_a_scroll_box_above_the_paper_view(client):
     html = post_paper(client, FLAWED).data.decode()
     box = html.index('class="findings"')
-    assert box < html.index('class="finding finding-error"') < html.index("Check another paper")
+    assert box < html.index('class="finding finding-error"') < html.index('class="paper"') < html.index("Check another paper")
     assert html.index('data-count="errors"') < box          # count cards stay above the box
-    assert html.index("</div>\n", html.rindex('class="finding finding-warn"')) < html.index("Check another paper")
 
 
 def test_clean_report_has_no_scroll_box(client):

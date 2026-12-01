@@ -74,3 +74,25 @@ def test_figure_not_referenced_points_at_its_caption_paragraph(tmp_path):
     p.body("Fig. 1. A caption that nobody mentions")
     issue = next(i for i in _check(p.doc, tmp_path) if i.rule == "Figure not referenced")
     assert issue.para == _index_of(p.doc, "Fig. 1.")
+
+
+def test_citation_issue_names_the_citation_to_highlight(tmp_path):
+    p = Paper()
+    p.body("Cited [1] and [9]. " + words(15))
+    p.references(2)
+    issue = next(i for i in _check(p.doc, tmp_path) if i.rule == "Citation without reference")
+    assert issue.span == "[9]"
+
+
+def test_missing_figure_issue_names_the_mention_to_highlight(tmp_path):
+    p = Paper()
+    p.body("As Fig. 2 shows. " + words(15))
+    issue = next(i for i in _check(p.doc, tmp_path) if i.rule == "Figure referenced but missing")
+    assert issue.span == "Fig. 2"
+
+
+def test_double_space_issue_highlights_the_double_space(tmp_path):
+    p = Paper()
+    p.body("Two  spaces. " + words(15))
+    issue = next(i for i in _check(p.doc, tmp_path) if i.rule == "Double space")
+    assert issue.span == "  "
