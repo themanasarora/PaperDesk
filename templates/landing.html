@@ -1,11 +1,27 @@
 {% extends "base.html" %}
 {% block title %}PaperDesk: check your paper's formatting before you submit{% endblock %}
+{% block wrap_class %} wide{% endblock %}
 {% block content %}
-<section class="hero">
-  <h1>Check your paper's formatting before you submit it.</h1>
-  <p class="lead">Upload your Word paper. PaperDesk marks every formatting, numbering and citation problem in your text and tells you how to fix it in Word. It never writes or rewrites your paper.</p>
-  <p class="actions"><a class="button primary" href="/check">Check my paper</a> <a class="link" href="/rules">See the rules we follow</a></p>
-</section>
+<section class="hero hero-split">
+  <div class="hero-copy">
+    <h1>Check your paper's formatting before you submit it.</h1>
+    <p class="lead">Upload your Word paper. PaperDesk marks every formatting, numbering and citation problem in your text and tells you how to fix it in Word. It never writes or rewrites your paper.</p>
+    <p class="actions"><a class="button primary" href="/check">Check my paper</a> <a class="link" href="/rules">See the rules we follow</a></p>
+  </div>
+  <div class="demo" aria-hidden="true">
+    <div class="demo-bar"><span class="demo-file">sample-paper.docx</span><span class="demo-count"><span class="count"></span><span class="count-fallback">4</span> problems</span></div>
+    <div class="demo-sheet">
+      <span class="scan"></span>
+      <div class="drow"><p class="t">A Lightweight Method for Sensor Calibration</p></div>
+      <div class="drow"><p class="t">Abstract&mdash;<mark class="hl m1">We calibrate low-cost sensors in the field.</mark> Results are shown below.</p><p class="note n1"><b>Abstract is 104 words.</b> IEEE expects 150&ndash;250.</p></div>
+      <div class="drow"><p class="t"><mark class="hl m2">2 Related work</mark></p><p class="note n2"><b>Heading numbering.</b> Use II. RELATED WORK.</p></div>
+      <div class="drow"><p class="t">Earlier systems did this by hand <mark class="hl m3">[14]</mark>.</p><p class="note n3"><b>[14] has no entry.</b> Your list has 13 references.</p></div>
+      <div class="drow"><p class="t">The error drops sharply<mark class="hl m4">&nbsp; </mark>after step three.</p><p class="note n4"><b>Double space.</b> Use a single space.</p></div>
+      <p class="demo-done">Ready to submit</p>
+    </div>
+  </div>
+  <p class="sr-only">Picture of a sample paper with four problems highlighted in red: a short abstract, a heading that is numbered the wrong way, a citation [14] with no matching reference, and a double space. A green suggestion sits beside each one.</p>
+</section><!-- /demo -->
 <section>
   <h2>How it works</h2>
   <ol class="steps">
@@ -34,5 +50,6 @@
   <h2>Privacy</h2>
   <p>Your file is deleted right after the check. Nothing is stored. There are no accounts, no cookies and no tracking.</p>
   <p class="actions"><a class="button primary" href="/check">Check my paper</a></p>
+  <p class="fine"><small>PaperDesk checks formatting only. It is not affiliated with IEEE or Springer, and there is no guarantee a journal or conference will accept your paper.</small></p>
 </section>
 {% endblock %}
