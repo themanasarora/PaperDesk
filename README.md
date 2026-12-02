@@ -61,3 +61,15 @@ This is the most reliable way to get exact layout numbers for any journal, inclu
 ## Look and feel
 
 The page is one Jinja template (`templates/index.html`) with `static/style.css` and a small `static/app.js` for the step rail. With JavaScript off, every step stays visible and the form still posts to `/check`. The check logic does not depend on the page; `test_frontend.py` covers the page itself.
+
+## Anonymous stats and the optional email list
+
+Off by default. Set these on the server (on Render: Environment tab) to switch it on:
+
+- `DATABASE_URL`: a Postgres connection string (Neon's free plan works; use the pooled string with `sslmode=require`).
+- `STATS_KEY`: a long random string. Your private stats page is then at `/stats/<STATS_KEY>`. If it is unset the page does not exist.
+
+What is stored: when, a front-page view or a check, the template key, the number of errors and warnings.
+If a person types their email into the box after a report, that email plus the wording they agreed to.
+Never stored: the file, its name, any paper text, IP addresses, user agents, cookies. Tables are created on first use.
+Tests need a Postgres (`TEST_DATABASE_URL`, default `postgresql://postgres@127.0.0.1:55432/paperdesk_test`) and skip without one.

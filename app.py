@@ -2,21 +2,24 @@
 
 Run:  python3 app.py     (then open http://127.0.0.1:5000)
 The uploaded file is read from a temporary file that is deleted right after the
-check. Nothing is stored and manuscript text is never logged.
+check. The paper is never stored and its text is never logged. If DATABASE_URL is set,
+storage.py keeps anonymous counts and, only when a person asks, their email.
 """
 import base64
 import datetime
+import hmac
 import os
 import tempfile
 import zipfile
 
-from flask import Flask, render_template, request
+from flask import Flask, abort, render_template, request
 
 import annotate
 import checker
 import docview
 import numbering
 import rules_view
+import storage
 import suggest
 import template_rules
 from rules import DEFAULT, RULESETS, get_ruleset, rules_notice
@@ -100,8 +103,23 @@ def build_view(path, rules, issues) -> dict:
     return view
 
 
+BOT_WORDS = ("bot", "crawl", "spider", "slurp", "monitor", "uptime", "health", "curl", "python-requests", "headless")
+
+
+@app.context_processor
+def storage_context():
+    return {"store_on": storage.enabled(), "consent": storage.CONSENT}
+
+
+def is_bot(user_agent: str) -> bool:
+    ua = (user_agent or "").lower()
+    return not ua or any(w in ua for w in BOT_WORDS)
+
+
 @app.get("/")
 def landing():
+    if not is_bot(request.headers.get("User-Agent")):
+        storage.record("visit")
     return render_template("landing.html", sets=rules_view.describe_all(RULESETS))
 
 
@@ -170,6 +188,8 @@ def check_upload():
         except OSError:
             pass
 
+    storage.record("check", key, sum(x.severity == "ERROR" for x in issues),
+                   sum(x.severity == "WARN" for x in issues))
     report = {
         "errors": [x for x in issues if x.severity == "ERROR"],
         "warns": [x for x in issues if x.severity == "WARN"],
@@ -177,6 +197,39 @@ def check_upload():
         **view,
     }
     return render(report=report, ruleset=key, rules=rules)
+
+
+SUBSCRIBE_REPLIES = {
+    "ok": (200, "Thanks. You're on the list.", "We'll only email you about new templates and checks."),
+    "duplicate": (200, "You're already on the list.", "Nothing more to do."),
+    "invalid": (400, "Please enter a valid email address.", "Go back and try again."),
+    "off": (200, "Sign-ups are not open right now.", "Please try again later."),
+    "error": (503, "We could not save that right now.", "Please try again in a few minutes."),
+}
+
+
+@app.post("/subscribe")
+def subscribe():
+    template = request.form.get("template")
+    template = template if template in RULESETS or template == CUSTOM else None
+    if request.form.get("website"):          # hidden field only bots fill in: pretend it worked, store nothing
+        result = "ok"
+    else:
+        result = storage.add_signup(request.form.get("email"), template)
+    status, title, detail = SUBSCRIBE_REPLIES[result]
+    return render_template("subscribed.html", title=title, detail=detail), status
+
+
+@app.get("/stats/<key>")
+def stats_page(key):
+    secret = os.environ.get("STATS_KEY", "")
+    if not secret or not hmac.compare_digest(key.encode(), secret.encode()):
+        abort(404)
+    names = {k: get_ruleset(k)["name"] for k in RULESETS}
+    resp = app.make_response(render_template("stats.html", s=storage.stats(), names=names))
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
 
 
 if __name__ == "__main__":

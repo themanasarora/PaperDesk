@@ -180,3 +180,11 @@ mark.hl{background:#fde2e0;color:inherit;border-bottom:2px solid #b3261e;padding
     @keyframes stamp{from{opacity:0;transform:scale(1.7)}}
   }
 }
+
+/* ---- stats + signup ---- */
+.signup{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:16px 0}
+.signup-row{display:flex;gap:8px;margin:6px 0;flex-wrap:wrap}
+.signup input[type=email]{flex:1 1 220px;min-width:0;padding:9px 10px;border:1px solid #B8BCD6;border-radius:8px;font-size:15px}
+.signup .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.grid{border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px;margin:6px 0 10px;font-size:14px}
+.grid th,.grid td{padding:5px 10px;border-bottom:1px solid #f0f1f7;text-align:left}

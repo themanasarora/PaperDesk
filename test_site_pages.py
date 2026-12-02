@@ -34,7 +34,7 @@ def test_every_page_has_the_nav_and_privacy_line(client):
     for url in ("/", "/rules", "/check"):
         html = page(client, url)
         assert 'href="/rules"' in html and 'href="/check"' in html
-        assert "Your file is deleted right after the check. Nothing is stored." in html
+        assert "Your file is deleted right after the check and your paper is never stored." in html
 
 
 def test_rules_page_lists_every_rule_set_with_its_source_link(client):

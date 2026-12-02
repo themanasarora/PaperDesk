@@ -75,4 +75,4 @@ def test_front_page_has_the_honest_disclaimer(html):
 
 def test_front_page_still_has_core_content(html):
     assert "How it works" in html and 'href="/check"' in html and 'href="/rules"' in html
-    assert "Your file is deleted right after the check. Nothing is stored." in html
+    assert "Your file is deleted right after the check and your paper is never stored." in html

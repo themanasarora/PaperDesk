@@ -49,7 +49,7 @@
        Your paragraph text is sent to an AI service to write them.</label></p>{% endif %}
     <p class="actions"><button type="submit" class="primary">Check my paper</button>
       <button type="button" class="link" data-go="template">Back</button></p>
-    <p class="privacy"><small>Your file is deleted right after the check. Nothing is stored. Word (.docx) only, up to 10 MB.</small></p>
+    <p class="privacy"><small>Your file is deleted right after the check and your paper is never stored. Word (.docx) only, up to 10 MB.</small></p>
   </section>
 </form>
 {% else %}
@@ -79,6 +79,14 @@
 <p><small>Language only. Check each one yourself and follow your publisher's policy on disclosing AI assistance.</small></p>
 {% for s in report.suggestions %}<div class="sug"><small>Paragraph {{ s.paragraph }} &mdash; {{ s.reason }}</small><br>
  <b>Original:</b> {{ s.original }}<br><b>Suggestion:</b> {{ s.suggestion }}</div>{% endfor %}{% endif %}
+{% if store_on %}<form class="signup" action="/subscribe" method="post">
+  <label for="signup-email"><b>Want more templates and checks?</b></label>
+  <div class="signup-row"><input id="signup-email" type="email" name="email" placeholder="you@university.edu" maxlength="254" required autocomplete="email">
+  <input type="hidden" name="template" value="{{ ruleset }}">
+  <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <button class="primary" type="submit">Email me</button></div>
+  <small>{{ consent }}</small>
+</form>{% endif %}
 <p class="actions"><a class="button" href="/check">Check another paper</a></p>
 <small>This tool checks formatting against a draft rule set; confirm requirements with your conference or journal.</small>
 {% endif %}

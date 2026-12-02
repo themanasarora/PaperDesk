@@ -26,7 +26,7 @@ def test_rail_lists_three_steps(client):
 
 
 def test_privacy_line_present(client):
-    assert "Your file is deleted right after the check." in client.get("/check").data.decode()
+    assert "Your file is deleted right after the check and your paper is never stored." in client.get("/check").data.decode()
 
 
 def test_wording_checkbox_discloses_ai_when_available(client, monkeypatch):

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}PaperDesk stats{% endblock %}
+{% block content %}
+<h1>Stats</h1>
+{% if not s %}<p class="warn banner"><b>Database not connected.</b> Set DATABASE_URL on the server, or check that the database is awake, then reload.</p>
+{% else %}
+<div class="summary">
+  <div class="stat"><strong>{{ s.visits }}</strong><span>page views of the front page ({{ s.visits_7d }} in the last 7 days)</span></div>
+  <div class="stat"><strong>{{ s.checks }}</strong><span>papers checked ({{ s.checks_7d }} in the last 7 days)</span></div>
+  <div class="stat"><strong>{{ s.avg_errors }}</strong><span>errors found per paper on average; {{ s.clean }} had none</span></div>
+  <div class="stat"><strong>{{ s.signups }}</strong><span>emails left</span></div>
+</div>
+<h2>Checks per day, last 14 days</h2>
+<table class="grid"><tr>{% for d, n in s.per_day %}<th>{{ d[5:] }}</th>{% endfor %}</tr><tr>{% for d, n in s.per_day %}<td>{{ n }}</td>{% endfor %}</tr></table>
+<h2>Checks by template</h2>
+<table class="grid">{% for t, n in s.by_template %}<tr><td>{{ names.get(t, t) }}</td><td>{{ n }}</td></tr>{% else %}<tr><td>No checks yet.</td></tr>{% endfor %}</table>
+<h2>Emails</h2>
+<table class="grid">{% for e in s.emails %}<tr><td>{{ e.email }}</td><td>{{ names.get(e.template, e.template or "") }}</td><td>{{ e.ts }} UTC</td></tr>{% else %}<tr><td>None yet.</td></tr>{% endfor %}</table>
+<p><small>Page views are not people: there are no cookies, so the same visitor counts each time. Nothing here identifies a paper.</small></p>
+{% endif %}
+{% endblock %}
