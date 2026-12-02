@@ -22,6 +22,7 @@
   'custom': "Read page size, margins and font from the journal's own template"} %}
 {% if report is none %}
 <form method="post" action="/check" enctype="multipart/form-data" data-active="{{ active }}">
+{% if src %}<input type="hidden" name="src" value="{{ src }}">{% endif %}
   <section data-panel="template"{% if active == 'template' %} class="is-active"{% endif %}>
     <h2>Pick your template</h2>
     <div class="cards">
@@ -80,6 +81,7 @@
 {% for s in report.suggestions %}<div class="sug"><small>Paragraph {{ s.paragraph }} &mdash; {{ s.reason }}</small><br>
  <b>Original:</b> {{ s.original }}<br><b>Suggestion:</b> {{ s.suggestion }}</div>{% endfor %}{% endif %}
 {% if store_on %}<form class="signup" action="/subscribe" method="post">
+  {% if src %}<input type="hidden" name="src" value="{{ src }}">{% endif %}
   <label for="signup-email"><b>Want more templates and checks?</b></label>
   <div class="signup-row"><input id="signup-email" type="email" name="email" placeholder="you@university.edu" maxlength="254" required autocomplete="email">
   <input type="hidden" name="template" value="{{ ruleset }}">
@@ -87,7 +89,7 @@
   <button class="primary" type="submit">Email me</button></div>
   <small>{{ consent }}</small>
 </form>{% endif %}
-<p class="actions"><a class="button" href="/check">Check another paper</a></p>
+<p class="actions"><a class="button" href="{{ with_src('/check') }}">Check another paper</a></p>
 <small>This tool checks formatting against a draft rule set; confirm requirements with your conference or journal.</small>
 {% endif %}
 </div>

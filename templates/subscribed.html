@@ -2,5 +2,5 @@
 {% block title %}PaperDesk: {{ title }}{% endblock %}
 {% block content %}
 <section class="hero"><h1>{{ title }}</h1><p class="lead">{{ detail }}</p>
-<p class="actions"><a class="button primary" href="/check">Check another paper</a> <a class="link" href="/">Back to the front page</a></p></section>
+<p class="actions"><a class="button primary" href="{{ with_src('/check') }}">Check another paper</a> <a class="link" href="{{ with_src('/') }}">Back to the front page</a></p></section>
 {% endblock %}

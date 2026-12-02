@@ -85,8 +85,8 @@ def test_a_broken_database_never_raises_into_the_request(monkeypatch):
 def test_tables_hold_only_anonymous_columns(db):
     ev = {r[0] for r in rows("select column_name from information_schema.columns where table_name='events'")}
     su = {r[0] for r in rows("select column_name from information_schema.columns where table_name='signups'")}
-    assert ev == {"id", "ts", "kind", "template", "errors", "warns"}
-    assert su == {"id", "ts", "email", "template", "consent"}
+    assert ev == {"id", "ts", "kind", "template", "errors", "warns", "src"}
+    assert su == {"id", "ts", "email", "template", "consent", "src"}
 
 
 @needs_db
@@ -232,3 +232,55 @@ def test_no_cookies_are_set_by_any_page_or_action(db, client, monkeypatch):
     for r in (client.get("/"), upload(client), client.post("/subscribe", data={"email": "a@b.co"}),
               client.get(f"/stats/{KEY}")):
         assert "Set-Cookie" not in r.headers
+
+
+# ---- campaign tags (?src=...) ----
+@needs_db
+def test_src_tag_follows_a_visitor_from_visit_to_check_to_signup(db, client):
+    client.get("/?src=reddit-phd")
+    page = client.get("/check?src=reddit-phd").data.decode()
+    assert 'name="src" value="reddit-phd"' in page
+    report = client.post("/check", data={"ruleset": "springer_lncs", "src": "reddit-phd",
+                                         "paper": (io.BytesIO(docx_bytes()), "p.docx")},
+                         content_type="multipart/form-data").data.decode()
+    assert 'name="src" value="reddit-phd"' in report            # the email box carries it on
+    client.post("/subscribe", data={"email": "ada@uni.edu", "src": "reddit-phd"})
+    assert rows("select kind, src from events order by id") == [("visit", "reddit-phd"), ("check", "reddit-phd")]
+    assert rows("select email, src from signups") == [("ada@uni.edu", "reddit-phd")]
+
+
+@needs_db
+def test_src_tag_is_kept_on_internal_links(db, client):
+    html = client.get("/?src=reddit-phd").data.decode()
+    assert 'href="/check?src=reddit-phd"' in html and 'href="/rules?src=reddit-phd"' in html
+    assert 'href="/check"' in client.get("/").data.decode()      # no tag, no change
+
+
+@pytest.mark.parametrize("bad", ["", "A B", "x" * 25, "<script>", "a;drop", "ünï", "../x"])
+@needs_db
+def test_odd_src_values_are_ignored_not_stored_or_echoed(db, client, bad):
+    html = client.get("/", query_string={"src": bad}).data.decode()
+    assert rows("select src from events") == [(None,)]
+    assert "<script>alert" not in html and 'name="src"' not in html and "?src=" not in html
+
+
+@needs_db
+def test_stats_page_breaks_numbers_down_by_source(db, client, monkeypatch):
+    monkeypatch.setenv("STATS_KEY", KEY)
+    storage.record("visit", src="reddit-phd"); storage.record("visit", src="reddit-phd"); storage.record("visit")
+    storage.record("check", "springer_lncs", 1, 0, src="reddit-phd")
+    storage.add_signup("a@b.co", None, src="reddit-phd")
+    by = {r["src"]: r for r in storage.stats()["by_source"]}
+    assert by["reddit-phd"] == {"src": "reddit-phd", "visits": 2, "checks": 1, "signups": 1}
+    assert by["(no tag)"]["visits"] == 1
+    html = client.get(f"/stats/{KEY}").data.decode()
+    assert "reddit-phd" in html and "(no tag)" in html
+
+
+@needs_db
+def test_existing_tables_without_src_are_upgraded_in_place(db, monkeypatch):
+    with psycopg.connect(TEST_URL, autocommit=True) as c:
+        c.execute("alter table events drop column src; alter table signups drop column src")
+    monkeypatch.setattr(storage, "_ready", False)
+    storage.record("visit", src="x")
+    assert rows("select src from events") == [("x",)]

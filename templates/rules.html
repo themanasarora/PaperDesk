@@ -14,5 +14,5 @@
   <h2>What we do not check yet</h2>
   <ul>{% for item in not_checked %}<li>{{ item }}</li>{% endfor %}</ul>
 </section>
-<p class="actions"><a class="button primary" href="/check">Check my paper</a></p>
+<p class="actions"><a class="button primary" href="{{ with_src('/check') }}">Check my paper</a></p>
 {% endblock %}

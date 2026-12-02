@@ -73,3 +73,8 @@ What is stored: when, a front-page view or a check, the template key, the number
 If a person types their email into the box after a report, that email plus the wording they agreed to.
 Never stored: the file, its name, any paper text, IP addresses, user agents, cookies. Tables are created on first use.
 Tests need a Postgres (`TEST_DATABASE_URL`, default `postgresql://postgres@127.0.0.1:55432/paperdesk_test`) and skip without one.
+
+### Tracking where people come from
+
+Give each place its own link: `/?src=reddit-phd`, `/?src=reddit-gradschool`, `/?src=friend-whatsapp` (lowercase letters, digits and dashes, up to 24 characters; anything else is ignored).
+The tag rides along links and forms (no cookies) and is stored with the view, the check and the email, so the stats page can show views, checks and emails per source.

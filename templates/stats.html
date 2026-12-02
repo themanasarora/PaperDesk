@@ -10,6 +10,9 @@
   <div class="stat"><strong>{{ s.avg_errors }}</strong><span>errors found per paper on average; {{ s.clean }} had none</span></div>
   <div class="stat"><strong>{{ s.signups }}</strong><span>emails left</span></div>
 </div>
+<h2>By source (the <code>?src=</code> tag in your link)</h2>
+<table class="grid"><tr><th>Source</th><th>Views</th><th>Checks</th><th>Emails</th></tr>{% for r in s.by_source %}<tr><td>{{ r.src }}</td><td>{{ r.visits }}</td><td>{{ r.checks }}</td><td>{{ r.signups }}</td></tr>{% endfor %}</table>
+<p><small>Share a different link per place, for example <code>/?src=reddit-phd</code> or <code>/?src=reddit-gradschool</code>, so you can see which one brings people who actually check a paper.</small></p>
 <h2>Checks per day, last 14 days</h2>
 <table class="grid"><tr>{% for d, n in s.per_day %}<th>{{ d[5:] }}</th>{% endfor %}</tr><tr>{% for d, n in s.per_day %}<td>{{ n }}</td>{% endfor %}</tr></table>
 <h2>Checks by template</h2>

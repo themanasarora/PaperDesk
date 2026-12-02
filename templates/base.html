@@ -8,8 +8,8 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/">PaperDesk</a>
-  <nav class="nav" aria-label="Main"><a href="/">Home</a> <a href="/rules">Rules</a> <a class="nav-cta" href="/check">Check my paper</a></nav>
+  <a class="brand" href="{{ with_src('/') }}">PaperDesk</a>
+  <nav class="nav" aria-label="Main"><a href="{{ with_src('/') }}">Home</a> <a href="{{ with_src('/rules') }}">Rules</a> <a class="nav-cta" href="{{ with_src('/check') }}">Check my paper</a></nav>
 </header>
 <main class="wrap{% block wrap_class %}{% endblock %}">
 {% block content %}{% endblock %}

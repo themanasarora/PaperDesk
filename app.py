@@ -9,10 +9,12 @@ import base64
 import datetime
 import hmac
 import os
+import re
 import tempfile
 import zipfile
 
 from flask import Flask, abort, render_template, request
+from werkzeug.exceptions import RequestEntityTooLarge
 
 import annotate
 import checker
@@ -108,7 +110,24 @@ BOT_WORDS = ("bot", "crawl", "spider", "slurp", "monitor", "uptime", "health", "
 
 @app.context_processor
 def storage_context():
-    return {"store_on": storage.enabled(), "consent": storage.CONSENT}
+    src = current_src()
+    return {"store_on": storage.enabled(), "consent": storage.CONSENT, "src": src,
+            "with_src": lambda path: f"{path}?src={src}" if src else path}
+
+
+_SRC = re.compile(r"[a-z0-9-]{1,24}")
+
+
+def clean_src(value):
+    """A campaign tag such as 'reddit-phd' from ?src=. Anything else is ignored."""
+    return value if value and _SRC.fullmatch(value) else None
+
+
+def current_src():
+    try:
+        return clean_src(request.values.get("src"))
+    except RequestEntityTooLarge:          # body too big to read: fall back to the address bar
+        return clean_src(request.args.get("src"))
 
 
 def is_bot(user_agent: str) -> bool:
@@ -119,7 +138,7 @@ def is_bot(user_agent: str) -> bool:
 @app.get("/")
 def landing():
     if not is_bot(request.headers.get("User-Agent")):
-        storage.record("visit")
+        storage.record("visit", src=current_src())
     return render_template("landing.html", sets=rules_view.describe_all(RULESETS))
 
 
@@ -189,7 +208,7 @@ def check_upload():
             pass
 
     storage.record("check", key, sum(x.severity == "ERROR" for x in issues),
-                   sum(x.severity == "WARN" for x in issues))
+                   sum(x.severity == "WARN" for x in issues), src=current_src())
     report = {
         "errors": [x for x in issues if x.severity == "ERROR"],
         "warns": [x for x in issues if x.severity == "WARN"],
@@ -215,7 +234,7 @@ def subscribe():
     if request.form.get("website"):          # hidden field only bots fill in: pretend it worked, store nothing
         result = "ok"
     else:
-        result = storage.add_signup(request.form.get("email"), template)
+        result = storage.add_signup(request.form.get("email"), template, current_src())
     status, title, detail = SUBSCRIBE_REPLIES[result]
     return render_template("subscribed.html", title=title, detail=detail), status
 

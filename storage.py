@@ -30,7 +30,8 @@ create table if not exists events (
   kind text not null,
   template text,
   errors int,
-  warns int
+  warns int,
+  src text
 );
 create index if not exists events_kind_ts on events (kind, ts);
 create table if not exists signups (
@@ -38,8 +39,11 @@ create table if not exists signups (
   ts timestamptz not null default now(),
   email text not null unique,
   template text,
-  consent text not null
+  consent text not null,
+  src text
 );
+alter table events add column if not exists src text;
+alter table signups add column if not exists src text;
 """
 
 
@@ -63,26 +67,26 @@ def ensure_schema():
         _ready = True
 
 
-def _write_event(kind, template, errors, warns):
+def _write_event(kind, template, errors, warns, src):
     try:
         ensure_schema()
         with _connect() as c:
-            c.execute("insert into events (kind, template, errors, warns) values (%s, %s, %s, %s)",
-                      (kind, template, errors, warns))
+            c.execute("insert into events (kind, template, errors, warns, src) values (%s, %s, %s, %s, %s)",
+                      (kind, template, errors, warns, src))
     except Exception as e:
         log.warning("could not record %s: %s", kind, type(e).__name__)
 
 
-def record(kind, template=None, errors=None, warns=None):
+def record(kind, template=None, errors=None, warns=None, src=None):
     if not enabled():
         return
     if BACKGROUND:
-        threading.Thread(target=_write_event, args=(kind, template, errors, warns), daemon=True).start()
+        threading.Thread(target=_write_event, args=(kind, template, errors, warns, src), daemon=True).start()
     else:
-        _write_event(kind, template, errors, warns)
+        _write_event(kind, template, errors, warns, src)
 
 
-def add_signup(email, template=None) -> str:
+def add_signup(email, template=None, src=None) -> str:
     """'ok', 'duplicate', 'invalid', 'off' (no database) or 'error'."""
     if not enabled():
         return "off"
@@ -92,8 +96,8 @@ def add_signup(email, template=None) -> str:
     try:
         ensure_schema()
         with _connect() as c:
-            row = c.execute("insert into signups (email, template, consent) values (%s, %s, %s) "
-                            "on conflict (email) do nothing returning id", (email, template, CONSENT)).fetchone()
+            row = c.execute("insert into signups (email, template, consent, src) values (%s, %s, %s, %s) "
+                            "on conflict (email) do nothing returning id", (email, template, CONSENT, src)).fetchone()
         return "ok" if row else "duplicate"
     except Exception as e:
         log.warning("could not save signup: %s", type(e).__name__)
@@ -122,6 +126,14 @@ def stats():
             s["per_day"] = [(d.isoformat(), n) for d, n in c.execute(
                 "select d::date, count(e.id) from generate_series(current_date - 13, current_date, '1 day') d "
                 "left join events e on e.kind='check' and e.ts::date = d::date group by 1 order by 1").fetchall()]
+            by = {}
+            for tag, visits, checks in c.execute(
+                    "select coalesce(src, '(no tag)'), count(*) filter (where kind='visit'), "
+                    "count(*) filter (where kind='check') from events group by 1").fetchall():
+                by[tag] = {"src": tag, "visits": visits, "checks": checks, "signups": 0}
+            for tag, n in c.execute("select coalesce(src, '(no tag)'), count(*) from signups group by 1").fetchall():
+                by.setdefault(tag, {"src": tag, "visits": 0, "checks": 0, "signups": 0})["signups"] = n
+            s["by_source"] = sorted(by.values(), key=lambda r: (-r["visits"], r["src"]))
             s["emails"] = [{"email": e, "template": t, "ts": ts.strftime("%Y-%m-%d %H:%M")} for e, t, ts in c.execute(
                 "select email, template, ts from signups order by ts desc limit 500").fetchall()]
         return s

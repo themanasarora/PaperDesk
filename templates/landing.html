@@ -6,7 +6,7 @@
   <div class="hero-copy">
     <h1>Check your paper's formatting before you submit it.</h1>
     <p class="lead">Upload your Word paper. PaperDesk marks every formatting, numbering and citation problem in your text and tells you how to fix it in Word. It never writes or rewrites your paper.</p>
-    <p class="actions"><a class="button primary" href="/check">Check my paper</a> <a class="link" href="/rules">See the rules we follow</a></p>
+    <p class="actions"><a class="button primary" href="{{ with_src('/check') }}">Check my paper</a> <a class="link" href="{{ with_src('/rules') }}">See the rules we follow</a></p>
   </div>
   <div class="demo" aria-hidden="true">
     <div class="demo-bar"><span class="demo-file">sample-paper.docx</span><span class="demo-count"><span class="count"></span><span class="count-fallback">4</span> problems</span></div>
@@ -36,7 +36,7 @@
   <ul class="rulelist">
   {% for r in sets %}<li><b>{{ r.name }}</b> <span class="chip chip-{{ r.status }}">{{ "Verified" if r.status == "verified" else "Draft" }}</span><br><small>{{ r.status_text }}</small></li>{% endfor %}
   </ul>
-  <p><a href="/rules">See exactly what is checked, and what is not</a></p>
+  <p><a href="{{ with_src('/rules') }}">See exactly what is checked, and what is not</a></p>
 </section>
 <section>
   <h2>What it does not do</h2>
@@ -49,7 +49,7 @@
 <section>
   <h2>Privacy</h2>
   <p>Your file is deleted right after the check and your paper is never stored. There are no accounts and no cookies. We keep anonymous counts (how many checks, which template, how many problems found) so we can improve the checker, and your email only if you choose to leave it.</p>
-  <p class="actions"><a class="button primary" href="/check">Check my paper</a></p>
+  <p class="actions"><a class="button primary" href="{{ with_src('/check') }}">Check my paper</a></p>
   <p class="fine"><small>PaperDesk checks formatting only. It is not affiliated with IEEE or Springer, and there is no guarantee a journal or conference will accept your paper.</small></p>
 </section>
 {% endblock %}
